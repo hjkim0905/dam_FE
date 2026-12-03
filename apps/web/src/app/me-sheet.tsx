@@ -1,20 +1,20 @@
 /** @jsxImportSource @emotion/react */
-'use client';
+"use client";
 
-import { css } from '@emotion/react';
-import { currentLocale, strings } from '@/lib/i18n';
-import { useEffect, useState } from 'react';
-import { EVENT } from '@/lib/analytics';
-import { renameMe } from '@/lib/api/me';
-import { changePushSettings, fetchPushSettings } from '@/lib/api/push';
-import type { PushChange, PushSettings } from '@/lib/api/push';
-import { askForPush, canAskForPush, subscribeToNative } from '@/lib/bridge';
-import { track } from '@/lib/track';
-import { monthDayLabel } from '@/lib/entries';
-import { cleanName } from '@/lib/profile';
-import { useSession } from './session';
-import Sheet from './sheet';
-import TimeWheel from './time-wheel';
+import { css } from "@emotion/react";
+import { currentLocale, strings } from "@/lib/i18n";
+import { useEffect, useState } from "react";
+import { EVENT } from "@/lib/analytics";
+import { renameMe } from "@/lib/api/me";
+import { changePushSettings, fetchPushSettings } from "@/lib/api/push";
+import type { PushChange, PushSettings } from "@/lib/api/push";
+import { askForPush, canAskForPush, subscribeToNative } from "@/lib/bridge";
+import { track } from "@/lib/track";
+import { monthDayLabel } from "@/lib/entries";
+import { cleanName } from "@/lib/profile";
+import { useSession } from "./session";
+import Sheet from "./sheet";
+import TimeWheel from "./time-wheel";
 
 export default function MeSheet({
   open,
@@ -24,34 +24,49 @@ export default function MeSheet({
   onClose: () => void;
 }) {
   const { profile, refresh } = useSession();
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
   const [push, setPush] = useState<PushSettings | null>(null);
   const [pickingTime, setPickingTime] = useState(false);
 
   useEffect(() => {
+    setPickingTime(false);
     if (!open || !canAskForPush()) return undefined;
-    const load = () => void fetchPushSettings().then(setPush).catch(() => setPush(null));
+    const load = () =>
+      void fetchPushSettings()
+        .then(setPush)
+        .catch(() => setPush(null));
     load();
     // 권한 창은 네이티브가 띄운다. 허용이 끝났다는 소식을 받아야 이 칸을 다시 그린다.
     return subscribeToNative((message) => {
-      if (message.type === 'PUSH_CHANGED') load();
+      if (message.type === "PUSH_CHANGED") load();
     });
   }, [open]);
 
   const changePush = (change: PushChange) => {
     if (!push) return;
     setPush({ ...push, ...change });
-    if (change.dailyTime) track(EVENT.notificationTimeSet, { time: change.dailyTime });
-    if (change.dailyEnabled !== undefined) track(EVENT.notificationToggled, { kind: 'daily', enabled: change.dailyEnabled });
-    if (change.partnerEnabled !== undefined) track(EVENT.notificationToggled, { kind: 'partner', enabled: change.partnerEnabled });
-    void changePushSettings(change).then(setPush).catch(() => setPush(push));
+    if (change.dailyTime)
+      track(EVENT.notificationTimeSet, { time: change.dailyTime });
+    if (change.dailyEnabled !== undefined)
+      track(EVENT.notificationToggled, {
+        kind: "daily",
+        enabled: change.dailyEnabled,
+      });
+    if (change.partnerEnabled !== undefined)
+      track(EVENT.notificationToggled, {
+        kind: "partner",
+        enabled: change.partnerEnabled,
+      });
+    void changePushSettings(change)
+      .then(setPush)
+      .catch(() => setPush(push));
   };
 
   // 방 시트와 같은 이유로 열 때마다 다시 묻는다. 탭마다 웹뷰가 따로 살아서
   // 다른 탭에서 담거나 방을 맺어도 이 탭의 숫자는 그대로다.
   useEffect(() => {
     if (!open) return;
-    setName(profile.name ?? '');
+    setName(profile.name ?? "");
     void refresh();
     // 열리는 순간의 이름만 채운다. refresh 가 이름을 바꾸면 타이핑 중에 덮인다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -69,102 +84,122 @@ export default function MeSheet({
   };
 
   return (
-    <Sheet open={open} label={s.me} fill={false} onClose={onClose}>
-      <h2 css={titleStyle}>{s.me}</h2>
+    <>
+      <Sheet open={open} label={s.me} fill={false} onClose={onClose}>
+        <h2 css={titleStyle}>{s.me}</h2>
 
-      <label css={fieldStyle}>
-        <span css={labelStyle}>{s.name}</span>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={keep}
-          placeholder={s.nameHint}
-          maxLength={12}
-          css={inputStyle}
-        />
-      </label>
+        <label css={fieldStyle}>
+          <span css={labelStyle}>{s.name}</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={keep}
+            placeholder={s.nameHint}
+            maxLength={12}
+            css={inputStyle}
+          />
+        </label>
 
-      <dl css={statsStyle}>
-        <div>
-          <dt>{s.keptColors}</dt>
-          <dd>{s.countOfColors(profile.keptCount)}</dd>
-        </div>
-        <div>
-          <dt>{s.firstKept}</dt>
-          <dd>
-            {profile.firstKeptDate
-              ? monthDayLabel(profile.firstKeptDate, currentLocale())
-              : s.none}
-          </dd>
-        </div>
-      </dl>
+        <dl css={statsStyle}>
+          <div>
+            <dt>{s.keptColors}</dt>
+            <dd>{s.countOfColors(profile.keptCount)}</dd>
+          </div>
+          <div>
+            <dt>{s.firstKept}</dt>
+            <dd>
+              {profile.firstKeptDate
+                ? monthDayLabel(profile.firstKeptDate, currentLocale())
+                : s.none}
+            </dd>
+          </div>
+        </dl>
 
-      {push && (
-        <section css={pushStyle} aria-label={s.notifications}>
-          <h3 css={labelStyle}>{s.notifications}</h3>
-          {push.registered && (
-            <dl css={statsStyle}>
-              <div>
-                <dt>{s.dailyReminder}</dt>
-                <dd css={rowControls}>
-                  {push.dailyEnabled && (
+        {push && (
+          <section css={pushStyle} aria-label={s.notifications}>
+            <h3 css={labelStyle}>{s.notifications}</h3>
+            {push.registered && (
+              <dl css={statsStyle}>
+                <div>
+                  <dt>{s.dailyReminder}</dt>
+                  <dd css={rowControls}>
+                    {push.dailyEnabled && (
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => setPickingTime(true)}
+                        css={textButtonStyle}
+                      >
+                        {push.dailyTime}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      aria-expanded={pickingTime}
-                      onClick={() => setPickingTime(!pickingTime)}
-                      css={textButtonStyle}
-                    >
-                      {push.dailyTime}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={push.dailyEnabled}
-                    aria-label={s.dailyReminder}
-                    onClick={() => changePush({ dailyEnabled: !push.dailyEnabled })}
-                    css={switchStyle}
-                  />
-                </dd>
+                      role="switch"
+                      aria-checked={push.dailyEnabled}
+                      aria-label={s.dailyReminder}
+                      onClick={() =>
+                        changePush({ dailyEnabled: !push.dailyEnabled })
+                      }
+                      css={switchStyle}
+                    />
+                  </dd>
+                </div>
+              </dl>
+            )}
+            {push.registered && profile.room?.partner && (
+              <dl css={statsStyle}>
+                <div>
+                  <dt>{s.partnerReminder}</dt>
+                  <dd>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={push.partnerEnabled}
+                      aria-label={s.partnerReminder}
+                      onClick={() =>
+                        changePush({ partnerEnabled: !push.partnerEnabled })
+                      }
+                      css={switchStyle}
+                    />
+                  </dd>
+                </div>
+              </dl>
+            )}
+            {!push.registered && (
+              <div css={offStyle}>
+                <p>{s.notificationsOff}</p>
+                <button
+                  type="button"
+                  onClick={askForPush}
+                  css={textButtonStyle}
+                >
+                  {s.allowNotifications}
+                </button>
               </div>
-            </dl>
-          )}
-          {push.registered && push.dailyEnabled && pickingTime && (
-            <TimeWheel
-              time={push.dailyTime}
-              hourLabel={s.hour}
-              minuteLabel={s.minute}
-              onChange={(dailyTime) => changePush({ dailyTime })}
-            />
-          )}
-          {push.registered && profile.room?.partner && (
-            <dl css={statsStyle}>
-              <div>
-                <dt>{s.partnerReminder}</dt>
-                <dd>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={push.partnerEnabled}
-                    aria-label={s.partnerReminder}
-                    onClick={() => changePush({ partnerEnabled: !push.partnerEnabled })}
-                    css={switchStyle}
-                  />
-                </dd>
-              </div>
-            </dl>
-          )}
-          {!push.registered && (
-            <div css={offStyle}>
-              <p>{s.notificationsOff}</p>
-              <button type="button" onClick={askForPush} css={textButtonStyle}>
-                {s.allowNotifications}
-              </button>
-            </div>
-          )}
-        </section>
-      )}
-    </Sheet>
+            )}
+          </section>
+        )}
+      </Sheet>
+
+      {/* 내 정보 시트 안에 두지 않는다. 시트는 transform 으로 올라와서 그 안의 fixed 가
+        화면이 아니라 시트에 붙는다. 형제로 두면 뒤에 그려진 쪽이 위에 겹친다. */}
+      <Sheet
+        open={open && pickingTime && Boolean(push?.dailyEnabled)}
+        label={s.dailyReminder}
+        fill={false}
+        onClose={() => setPickingTime(false)}
+      >
+        {push && (
+          <TimeWheel
+            time={push.dailyTime}
+            hourLabel={s.hour}
+            minuteLabel={s.minute}
+            onChange={(dailyTime) => changePush({ dailyTime })}
+          />
+        )}
+      </Sheet>
+    </>
   );
 }
 
@@ -243,7 +278,6 @@ const rowControls = css`
   gap: 1rem;
 `;
 
-
 const textButtonStyle = css`
   padding: 0;
   border: none;
@@ -266,7 +300,7 @@ const switchStyle = css`
   transition: background var(--duration-fast) linear;
 
   &::after {
-    content: '';
+    content: "";
     position: absolute;
     top: 0.1875rem;
     left: 0.1875rem;
@@ -278,11 +312,11 @@ const switchStyle = css`
     transition: transform var(--duration-fast) ease-out;
   }
 
-  &[aria-checked='true'] {
+  &[aria-checked="true"] {
     background: var(--color-foreground);
   }
 
-  &[aria-checked='true']::after {
+  &[aria-checked="true"]::after {
     transform: translateX(1.25rem);
   }
 `;

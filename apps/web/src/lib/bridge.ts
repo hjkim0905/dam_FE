@@ -76,7 +76,7 @@ export function canAskForPush(): boolean {
   return typeof window !== 'undefined' && window.__DAM_PUSH__ === true;
 }
 
-/** 권한 창도 iOS 가 띄운다. 처음 담은 직후처럼 이유가 보이는 순간에만 부른다. */
+/** 내 정보 시트의 알림 켜기. 거절했던 사람은 네이티브가 설정 앱으로 보낸다. */
 export function askForPush(): void {
   sendToNative({ type: 'ASK_PUSH' });
 }

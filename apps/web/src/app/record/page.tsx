@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { askForPush, askForReview, requestHaptic } from '@/lib/bridge';
+import { askForReview, requestHaptic } from '@/lib/bridge';
 import { averageColor, pixelAt, rgbToHex } from '@/lib/color';
 import { EVENT, memoShape } from '@/lib/analytics';
 import { keepEntry } from '@/lib/api/entries';
@@ -209,9 +209,7 @@ export default function Record() {
       ?.then(() => {
         track(EVENT.entryKept, { by_hand: pickedByHandRef.current, ...memoShape(memo) });
         // 이 화면은 오늘을 아직 안 담았을 때만 열리므로 방금 하나가 늘었다.
-        // 별점 창과 알림 권한 창이 한 번에 뜨면 둘 다 대충 닫힌다. 한 번에 하나만 묻는다.
         if (shouldAskForReview(profile.keptCount + 1)) askForReview();
-        else askForPush();
         router.replace('/#today');
       })
       .catch((failure: unknown) => {

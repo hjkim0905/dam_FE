@@ -46,9 +46,6 @@ export default function AppWebView({ path }: { path: string }) {
     void loadToken().then(setToken);
   }, []);
 
-  useEffect(() => {
-    if (token) void syncPushOnLaunch(token);
-  }, [token]);
 
   const onMessage = useCallback((event: WebViewMessageEvent) => {
     const command = decodeCommand(event.nativeEvent.data);
@@ -58,6 +55,8 @@ export default function AppWebView({ path }: { path: string }) {
     // 스플래시를 내리는 자리가 여기밖에 없다.
     if (command.type === "READY") {
       void SplashScreen.hideAsync();
+      // 로그인하고 홈이 처음 그려진 순간 묻는다. 스플래시 위에서 물으면 무슨 앱인지도 모른 채 답한다.
+      if (token) void syncPushOnLaunch(token);
       return;
     }
     if (command.type === "PING") {
@@ -77,7 +76,7 @@ export default function AppWebView({ path }: { path: string }) {
       if (url) Linking.openURL(url);
     }
     if (command.type === "ASK_PUSH" && token) {
-      void syncPush(token, true).then((done) => {
+      void syncPush(token, "button").then((done) => {
         if (done) webViewRef.current?.postMessage(JSON.stringify({ type: "PUSH_CHANGED" }));
       });
     }

@@ -116,12 +116,12 @@ export default function MeSheet({
                   )}
                   <button
                     type="button"
-                    aria-pressed={push.dailyEnabled}
+                    role="switch"
+                    aria-checked={push.dailyEnabled}
+                    aria-label={s.dailyReminder}
                     onClick={() => changePush({ dailyEnabled: !push.dailyEnabled })}
-                    css={toggleStyle}
-                  >
-                    {push.dailyEnabled ? s.on : s.off}
-                  </button>
+                    css={switchStyle}
+                  />
                 </dd>
               </div>
               {profile.room?.partner && (
@@ -130,12 +130,12 @@ export default function MeSheet({
                 <dd>
                   <button
                     type="button"
-                    aria-pressed={push.partnerEnabled}
+                    role="switch"
+                    aria-checked={push.partnerEnabled}
+                    aria-label={s.partnerReminder}
                     onClick={() => changePush({ partnerEnabled: !push.partnerEnabled })}
-                    css={toggleStyle}
-                  >
-                    {push.partnerEnabled ? s.on : s.off}
-                  </button>
+                    css={switchStyle}
+                  />
                 </dd>
               </div>
               )}
@@ -143,7 +143,7 @@ export default function MeSheet({
           ) : (
             <div css={offStyle}>
               <p>{s.notificationsOff}</p>
-              <button type="button" onClick={askForPush} css={toggleStyle}>
+              <button type="button" onClick={askForPush} css={textButtonStyle}>
                 {s.allowNotifications}
               </button>
             </div>
@@ -231,22 +231,57 @@ const rowControls = css`
 
 const timeStyle = css`
   border: none;
+
+  &::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
   background: none;
   color: inherit;
   font: inherit;
   font-size: 0.875rem;
 `;
 
-const toggleStyle = css`
+const textButtonStyle = css`
   padding: 0;
   border: none;
   background: none;
   color: inherit;
   font: inherit;
   font-size: 0.875rem;
+`;
 
-  &[aria-pressed='false'] {
-    color: var(--color-muted);
+/* 크롬이 아니라 시트 안의 콘텐츠라 웹이 그린다. 색은 무채색만 쓴다. */
+const switchStyle = css`
+  position: relative;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 1rem;
+  background: var(--color-faint);
+  transition: background var(--duration-fast) linear;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 50%;
+    background: var(--color-background);
+    box-shadow: 0 0.0625rem 0.1875rem oklch(0% 0 0 / 0.2);
+    transition: transform var(--duration-fast) ease-out;
+  }
+
+  &[aria-checked='true'] {
+    background: var(--color-foreground);
+  }
+
+  &[aria-checked='true']::after {
+    transform: translateX(1.25rem);
   }
 `;
 
@@ -262,6 +297,7 @@ const offStyle = css`
     margin: 0;
     font-size: 0.875rem;
     color: var(--color-muted);
+    word-break: keep-all;
   }
 
   button {

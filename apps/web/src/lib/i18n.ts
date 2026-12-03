@@ -105,8 +105,6 @@ const KO = {
   partnerReminder: '상대가 담았을 때',
   allowNotifications: '알림 켜기',
   notificationsOff: '켜 두면 정한 시각에 오늘을 담으라고 알려 드려요.',
-  on: '켬',
-  off: '끔',
   none: '아직 없어요',
 
   signOut: '로그아웃',
@@ -206,8 +204,6 @@ const EN: typeof KO = {
   partnerReminder: 'When they keep a day',
   allowNotifications: 'Turn on',
   notificationsOff: 'We will remind you to keep today at the time you pick.',
-  on: 'On',
-  off: 'Off',
   none: 'Not yet',
 
   signOut: 'Sign out',
@@ -305,8 +301,6 @@ const JA: typeof KO = {
   partnerReminder: '相手が残したとき',
   allowNotifications: '通知をオンにする',
   notificationsOff: '決めた時刻に、今日を残すようお知らせします。',
-  on: 'オン',
-  off: 'オフ',
   none: 'まだありません',
 
   signOut: 'ログアウト',

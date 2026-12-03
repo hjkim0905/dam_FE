@@ -72,3 +72,24 @@ export function completeOnboarding(
     body: JSON.stringify(input),
   });
 }
+
+export function registerPush(
+  token: string,
+  input: { token: string; lang: string },
+  zone: string
+) {
+  return call<void>("push/token", {
+    method: "PUT",
+    token,
+    headers: { "X-Timezone": zone },
+    body: JSON.stringify(input),
+  });
+}
+
+export function unregisterPush(token: string, pushToken: string) {
+  return call<void>("push/token", {
+    method: "DELETE",
+    token,
+    body: JSON.stringify({ token: pushToken }),
+  });
+}

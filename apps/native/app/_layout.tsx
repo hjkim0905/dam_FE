@@ -3,6 +3,7 @@ import { PostHogProvider } from "posthog-react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { EVENT, posthog, track } from "../lib/analytics";
+import { trackPushOpens } from "../lib/push";
 import { BACKGROUND } from "../theme";
 
 /**
@@ -18,8 +19,12 @@ const GIVE_UP_MS = 6000;
 export default function RootLayout() {
   useEffect(() => {
     track(EVENT.launched);
+    const stopTracking = trackPushOpens();
     const timer = setTimeout(() => void SplashScreen.hideAsync(), GIVE_UP_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      stopTracking();
+    };
   }, []);
 
   const stack = (

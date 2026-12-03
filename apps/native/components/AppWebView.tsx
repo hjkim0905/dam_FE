@@ -19,6 +19,7 @@ import { storeUrl } from "../lib/store";
 import { decodeCommand } from "../utils/bridge";
 import { insetVariablesScript } from "../utils/insets";
 import { EVENT, forget, track } from "../lib/analytics";
+import { forgetPush, syncPush, syncPushOnLaunch } from "../lib/push";
 import { clearToken, loadToken } from "../lib/session";
 import { holdWeb } from "../utils/web-channel";
 import type { HapticStyle } from "../utils/bridge";
@@ -44,6 +45,10 @@ export default function AppWebView({ path }: { path: string }) {
   useEffect(() => {
     void loadToken().then(setToken);
   }, []);
+
+  useEffect(() => {
+    if (token) void syncPushOnLaunch(token);
+  }, [token]);
 
   const onMessage = useCallback((event: WebViewMessageEvent) => {
     const command = decodeCommand(event.nativeEvent.data);
@@ -71,11 +76,17 @@ export default function AppWebView({ path }: { path: string }) {
       const url = storeUrl(Constants.expoConfig?.extra?.appStoreId ?? "");
       if (url) Linking.openURL(url);
     }
+    if (command.type === "ASK_PUSH" && token) {
+      void syncPush(token, true).then((done) => {
+        if (done) webViewRef.current?.postMessage(JSON.stringify({ type: "PUSH_CHANGED" }));
+      });
+    }
     if (command.type === "SIGNED_OUT") {
       forget();
-      void clearToken().then(() => router.replace("/"));
+      const leaving = token ? forgetPush(token) : Promise.resolve();
+      void leaving.then(clearToken).then(() => router.replace("/"));
     }
-  }, []);
+  }, [token]);
 
   // 탭마다 WebView 가 따로 살아 있어 화면 상태가 그대로 남는다. 드나든 사실은
   // 네이티브만 알 수 있으므로 웹에 알려주고, 처리 여부는 각 화면이 정한다.

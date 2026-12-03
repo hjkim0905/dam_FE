@@ -3,6 +3,7 @@
 
 import { css } from '@emotion/react';
 import { useEffect, useRef } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
 import { requestHaptic } from '@/lib/bridge';
 import { snappedIndex } from '@/lib/carousel';
 
@@ -29,6 +30,8 @@ export function Column({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const settling = useRef(0);
+  const drag = useRef<{ y: number; top: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
 
   useEffect(() => {
     const column = ref.current;
@@ -67,8 +70,61 @@ export function Column({
     ref.current?.scrollTo({ top: index * rowPx(), behavior: reduce ? 'auto' : 'smooth' });
   };
 
+  /* 손가락은 브라우저가 굴려 준다. 마우스는 끌어도 안 굴러서 직접 굴린다.
+     끄는 동안은 스냅을 꺼야 한다. 켜 두면 한 픽셀 옮길 때마다 가까운 칸으로 튄다. */
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const column = ref.current;
+    if (event.pointerType !== 'mouse' || !column) return;
+    drag.current = { y: event.clientY, top: column.scrollTop, moved: false };
+    dragged.current = false;
+    // 칸 밖으로 끌려 나가도 놓을 때까지 따라가게 한다. 못 잡으면 칸 안에서만 끌린다.
+    try {
+      column.setPointerCapture(event.pointerId);
+    } catch {
+      /* 이미 끝난 포인터 */
+    }
+    column.style.scrollSnapType = 'none';
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const column = ref.current;
+    const start = drag.current;
+    if (!start || !column) return;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dy) > 4) start.moved = true;
+    column.scrollTop = start.top - dy;
+  };
+
+  const onPointerUp = () => {
+    const column = ref.current;
+    const start = drag.current;
+    drag.current = null;
+    if (!start || !column) return;
+    column.style.scrollSnapType = '';
+    dragged.current = start.moved;
+    if (start.moved) scrollToIndex(snappedIndex(column.scrollTop, rowPx(), values.length));
+  };
+
+  /* 끌다가 놓은 자리의 칸이 눌린 것으로 치이면, 끈 위치를 버리고 그 칸으로 튄다. */
+  const onClickCapture = (event: MouseEvent) => {
+    if (!dragged.current) return;
+    dragged.current = false;
+    event.stopPropagation();
+  };
+
   return (
-    <div ref={ref} onScroll={onScroll} css={columnStyle} role="group" aria-label={label}>
+    <div
+      ref={ref}
+      onScroll={onScroll}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onClickCapture={onClickCapture}
+      css={columnStyle}
+      role="group"
+      aria-label={label}
+    >
       {values.map((value, index) => (
         <button
           type="button"

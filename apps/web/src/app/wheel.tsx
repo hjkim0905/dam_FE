@@ -77,13 +77,6 @@ export function Column({
     if (event.pointerType !== 'mouse' || !column) return;
     drag.current = { y: event.clientY, top: column.scrollTop, moved: false };
     dragged.current = false;
-    // 칸 밖으로 끌려 나가도 놓을 때까지 따라가게 한다. 못 잡으면 칸 안에서만 끌린다.
-    try {
-      column.setPointerCapture(event.pointerId);
-    } catch {
-      /* 이미 끝난 포인터 */
-    }
-    column.style.scrollSnapType = 'none';
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -91,7 +84,18 @@ export function Column({
     const start = drag.current;
     if (!start || !column) return;
     const dy = event.clientY - start.y;
-    if (Math.abs(dy) > 4) start.moved = true;
+    if (!start.moved) {
+      if (Math.abs(dy) <= 4) return;
+      start.moved = true;
+      // 끌기가 시작된 뒤에만 붙잡는다. 누르자마자 붙잡으면 클릭이 칸이 아니라 휠로 가서
+      // 칸을 눌러도 아무 일이 없다.
+      try {
+        column.setPointerCapture(event.pointerId);
+      } catch {
+        /* 이미 끝난 포인터 */
+      }
+      column.style.scrollSnapType = 'none';
+    }
     column.scrollTop = start.top - dy;
   };
 

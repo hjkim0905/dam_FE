@@ -20,7 +20,7 @@ export default {
   expo: {
     name: "담.",
     slug: "dam",
-    version: "1.0.3",
+    version: "1.1.0",
     orientation: "portrait",
     userInterfaceStyle: "light",
     backgroundColor: BACKGROUND,

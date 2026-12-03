@@ -17,11 +17,15 @@ export function Column({
   suffix,
   chosen,
   onChoose,
+  format = String,
+  label,
 }: {
   values: readonly number[];
   suffix: string;
   chosen: number;
   onChoose: (value: number) => void;
+  format?: (value: number) => string;
+  label?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const settling = useRef(0);
@@ -56,13 +60,27 @@ export function Column({
     settling.current = window.setTimeout(() => onChoose(next), 90);
   };
 
+  /* 누른 칸을 가운데로 굴린다. 고르는 일은 굴리기가 멈춘 뒤 onScroll 이 맡아서,
+     손으로 굴렸을 때와 같은 길로 고른다. */
+  const scrollToIndex = (index: number) => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ref.current?.scrollTo({ top: index * rowPx(), behavior: reduce ? 'auto' : 'smooth' });
+  };
+
   return (
-    <div ref={ref} onScroll={onScroll} css={columnStyle}>
-      {values.map((value) => (
-        <span key={value} css={rowStyle} data-chosen={value === chosen}>
-          {value}
+    <div ref={ref} onScroll={onScroll} css={columnStyle} role="group" aria-label={label}>
+      {values.map((value, index) => (
+        <button
+          type="button"
+          key={value}
+          css={rowStyle}
+          data-chosen={value === chosen}
+          aria-pressed={value === chosen}
+          onClick={() => scrollToIndex(index)}
+        >
+          {format(value)}
           {suffix}
-        </span>
+        </button>
       ))}
     </div>
   );
@@ -114,7 +132,12 @@ const rowStyle = css`
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   height: ${ROW_REM}rem;
+  padding: 0 0.5rem;
+  border: none;
+  background: none;
+  font: inherit;
   scroll-snap-align: center;
   font-size: 0.875rem;
   color: var(--color-muted);

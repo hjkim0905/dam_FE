@@ -14,6 +14,7 @@ import { monthDayLabel } from '@/lib/entries';
 import { cleanName } from '@/lib/profile';
 import { useSession } from './session';
 import Sheet from './sheet';
+import TimeWheel from './time-wheel';
 
 export default function MeSheet({
   open,
@@ -25,6 +26,7 @@ export default function MeSheet({
   const { profile, refresh } = useSession();
   const [name, setName] = useState('');
   const [push, setPush] = useState<PushSettings | null>(null);
+  const [pickingTime, setPickingTime] = useState(false);
 
   useEffect(() => {
     if (!open || !canAskForPush()) return undefined;
@@ -100,19 +102,20 @@ export default function MeSheet({
       {push && (
         <section css={pushStyle} aria-label={s.notifications}>
           <h3 css={labelStyle}>{s.notifications}</h3>
-          {push.registered ? (
+          {push.registered && (
             <dl css={statsStyle}>
               <div>
                 <dt>{s.dailyReminder}</dt>
                 <dd css={rowControls}>
                   {push.dailyEnabled && (
-                    <input
-                      type="time"
-                      aria-label={s.dailyReminder}
-                      value={push.dailyTime}
-                      onChange={(e) => e.target.value && changePush({ dailyTime: e.target.value })}
-                      css={timeStyle}
-                    />
+                    <button
+                      type="button"
+                      aria-expanded={pickingTime}
+                      onClick={() => setPickingTime(!pickingTime)}
+                      css={textButtonStyle}
+                    >
+                      {push.dailyTime}
+                    </button>
                   )}
                   <button
                     type="button"
@@ -124,7 +127,18 @@ export default function MeSheet({
                   />
                 </dd>
               </div>
-              {profile.room?.partner && (
+            </dl>
+          )}
+          {push.registered && push.dailyEnabled && pickingTime && (
+            <TimeWheel
+              time={push.dailyTime}
+              hourLabel={s.hour}
+              minuteLabel={s.minute}
+              onChange={(dailyTime) => changePush({ dailyTime })}
+            />
+          )}
+          {push.registered && profile.room?.partner && (
+            <dl css={statsStyle}>
               <div>
                 <dt>{s.partnerReminder}</dt>
                 <dd>
@@ -138,9 +152,9 @@ export default function MeSheet({
                   />
                 </dd>
               </div>
-              )}
             </dl>
-          ) : (
+          )}
+          {!push.registered && (
             <div css={offStyle}>
               <p>{s.notificationsOff}</p>
               <button type="button" onClick={askForPush} css={textButtonStyle}>
@@ -229,18 +243,6 @@ const rowControls = css`
   gap: 1rem;
 `;
 
-const timeStyle = css`
-  border: none;
-
-  &::-webkit-calendar-picker-indicator {
-    display: none;
-  }
-
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 0.875rem;
-`;
 
 const textButtonStyle = css`
   padding: 0;

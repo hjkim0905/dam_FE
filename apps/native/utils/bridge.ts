@@ -14,7 +14,8 @@ export type BridgeCommand =
   | { type: "OPEN_URL"; url: string }
   | { type: "SIGNED_OUT" }
   | { type: "OPEN_STORE" }
-  | { type: "ASK_REVIEW" };
+  | { type: "ASK_REVIEW" }
+  | { type: "ASK_PUSH" };
 
 export function parseBridgeMessage(raw: string): BridgeMessage | null {
   try {
@@ -55,6 +56,10 @@ export function decodeCommand(raw: string): BridgeCommand | null {
     // 언제 물을지는 웹이 정하고, 창을 띄우는 것은 iOS 만 할 수 있다.
     case "ASK_REVIEW":
       return { type: "ASK_REVIEW" };
+
+    // 언제 물을지는 웹이 정한다. 이미 정해진 권한이면 네이티브가 알아서 넘어간다.
+    case "ASK_PUSH":
+      return { type: "ASK_PUSH" };
 
     case "HAPTIC": {
       const style = memberOf(HAPTIC_STYLES, fieldOf(message.payload, "style"));

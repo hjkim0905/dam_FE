@@ -19,6 +19,7 @@ import { storeUrl } from "../lib/store";
 import { decodeCommand } from "../utils/bridge";
 import { insetVariablesScript } from "../utils/insets";
 import { EVENT, forget, track } from "../lib/analytics";
+import { forgetPush, syncPush, syncPushOnLaunch } from "../lib/push";
 import { clearToken, loadToken } from "../lib/session";
 import { holdWeb } from "../utils/web-channel";
 import type { HapticStyle } from "../utils/bridge";
@@ -45,6 +46,7 @@ export default function AppWebView({ path }: { path: string }) {
     void loadToken().then(setToken);
   }, []);
 
+
   const onMessage = useCallback((event: WebViewMessageEvent) => {
     const command = decodeCommand(event.nativeEvent.data);
     if (!command) return;
@@ -53,6 +55,8 @@ export default function AppWebView({ path }: { path: string }) {
     // 스플래시를 내리는 자리가 여기밖에 없다.
     if (command.type === "READY") {
       void SplashScreen.hideAsync();
+      // 로그인하고 홈이 처음 그려진 순간 묻는다. 스플래시 위에서 물으면 무슨 앱인지도 모른 채 답한다.
+      if (token) void syncPushOnLaunch(token);
       return;
     }
     if (command.type === "PING") {
@@ -71,11 +75,17 @@ export default function AppWebView({ path }: { path: string }) {
       const url = storeUrl(Constants.expoConfig?.extra?.appStoreId ?? "");
       if (url) Linking.openURL(url);
     }
+    if (command.type === "ASK_PUSH" && token) {
+      void syncPush(token, "button").then((done) => {
+        if (done) webViewRef.current?.postMessage(JSON.stringify({ type: "PUSH_CHANGED" }));
+      });
+    }
     if (command.type === "SIGNED_OUT") {
       forget();
-      void clearToken().then(() => router.replace("/"));
+      const leaving = token ? forgetPush(token) : Promise.resolve();
+      void leaving.then(clearToken).then(() => router.replace("/"));
     }
-  }, []);
+  }, [token]);
 
   // 탭마다 WebView 가 따로 살아 있어 화면 상태가 그대로 남는다. 드나든 사실은
   // 네이티브만 알 수 있으므로 웹에 알려주고, 처리 여부는 각 화면이 정한다.
@@ -146,7 +156,9 @@ function apiScript(): string {
   const version = Constants.expoConfig?.version ?? "";
   return (
     `window.__DAM_API__ = ${JSON.stringify(API_URL)};` +
-    `window.__DAM_VERSION__ = ${JSON.stringify(version)}; true;`
+    `window.__DAM_VERSION__ = ${JSON.stringify(version)};` +
+    // 이 앱이 ASK_PUSH 를 알아듣는다는 표시. 옛 앱에서는 웹이 알림 칸을 숨긴다.
+    `window.__DAM_PUSH__ = true; true;`
   );
 }
 

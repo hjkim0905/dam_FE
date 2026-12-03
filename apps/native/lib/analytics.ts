@@ -16,6 +16,9 @@ export const EVENT = {
   onboardingOpened: "onboarding_opened",
   onboardingDone: "onboarding_done",
   webUnreachable: "web_unreachable",
+  pushAsked: "notification_permission_asked",
+  pushAnswered: "notification_permission_answered",
+  pushOpened: "notification_opened",
 } as const;
 
 /* 개발 중에 찍히는 이벤트가 실제 데이터에 섞이면 수치를 믿을 수 없게 된다.

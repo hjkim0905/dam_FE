@@ -34,3 +34,20 @@ export function settleDuration(distance: number, velocity: number): number {
 export function rubberBand(offset: number): number {
   return offset >= 0 ? offset : -Math.log1p(-offset / 2) * 8;
 }
+
+/** 손가락이 이만큼은 움직여야 끄는 것인지 굴리는 것인지 가린다. */
+export const GESTURE_SLOP_PX = 6;
+
+/**
+ * iOS 시트처럼 어디를 잡아도 아래로 끌면 내려간다. 다만 내용이 스크롤돼 내려가 있으면
+ * 먼저 맨 위까지 굴러가야 한다. 손잡이는 스크롤과 상관없이 늘 시트를 끈다.
+ */
+export function sheetGesture(
+  dy: number,
+  scrollTop: number,
+  fromHandle: boolean,
+): 'wait' | 'drag' | 'scroll' {
+  if (Math.abs(dy) < GESTURE_SLOP_PX) return 'wait';
+  if (dy > 0 && (fromHandle || scrollTop <= 0)) return 'drag';
+  return 'scroll';
+}

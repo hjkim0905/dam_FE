@@ -3,6 +3,7 @@
 
 import { css } from '@emotion/react';
 import { useEffect, useRef } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
 import { requestHaptic } from '@/lib/bridge';
 import { snappedIndex } from '@/lib/carousel';
 
@@ -17,14 +18,20 @@ export function Column({
   suffix,
   chosen,
   onChoose,
+  format = String,
+  label,
 }: {
   values: readonly number[];
   suffix: string;
   chosen: number;
   onChoose: (value: number) => void;
+  format?: (value: number) => string;
+  label?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const settling = useRef(0);
+  const drag = useRef<{ y: number; top: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
 
   useEffect(() => {
     const column = ref.current;
@@ -56,13 +63,84 @@ export function Column({
     settling.current = window.setTimeout(() => onChoose(next), 90);
   };
 
+  /* 누른 칸을 가운데로 굴린다. 고르는 일은 굴리기가 멈춘 뒤 onScroll 이 맡아서,
+     손으로 굴렸을 때와 같은 길로 고른다. */
+  const scrollToIndex = (index: number) => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ref.current?.scrollTo({ top: index * rowPx(), behavior: reduce ? 'auto' : 'smooth' });
+  };
+
+  /* 손가락은 브라우저가 굴려 준다. 마우스는 끌어도 안 굴러서 직접 굴린다.
+     끄는 동안은 스냅을 꺼야 한다. 켜 두면 한 픽셀 옮길 때마다 가까운 칸으로 튄다. */
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const column = ref.current;
+    if (event.pointerType !== 'mouse' || !column) return;
+    drag.current = { y: event.clientY, top: column.scrollTop, moved: false };
+    dragged.current = false;
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const column = ref.current;
+    const start = drag.current;
+    if (!start || !column) return;
+    const dy = event.clientY - start.y;
+    if (!start.moved) {
+      if (Math.abs(dy) <= 4) return;
+      start.moved = true;
+      // 끌기가 시작된 뒤에만 붙잡는다. 누르자마자 붙잡으면 클릭이 칸이 아니라 휠로 가서
+      // 칸을 눌러도 아무 일이 없다.
+      try {
+        column.setPointerCapture(event.pointerId);
+      } catch {
+        /* 이미 끝난 포인터 */
+      }
+      column.style.scrollSnapType = 'none';
+    }
+    column.scrollTop = start.top - dy;
+  };
+
+  const onPointerUp = () => {
+    const column = ref.current;
+    const start = drag.current;
+    drag.current = null;
+    if (!start || !column) return;
+    column.style.scrollSnapType = '';
+    dragged.current = start.moved;
+    if (start.moved) scrollToIndex(snappedIndex(column.scrollTop, rowPx(), values.length));
+  };
+
+  /* 끌다가 놓은 자리의 칸이 눌린 것으로 치이면, 끈 위치를 버리고 그 칸으로 튄다. */
+  const onClickCapture = (event: MouseEvent) => {
+    if (!dragged.current) return;
+    dragged.current = false;
+    event.stopPropagation();
+  };
+
   return (
-    <div ref={ref} onScroll={onScroll} css={columnStyle}>
-      {values.map((value) => (
-        <span key={value} css={rowStyle} data-chosen={value === chosen}>
-          {value}
+    <div
+      ref={ref}
+      onScroll={onScroll}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onClickCapture={onClickCapture}
+      css={columnStyle}
+      role="group"
+      aria-label={label}
+    >
+      {values.map((value, index) => (
+        <button
+          type="button"
+          key={value}
+          css={rowStyle}
+          data-chosen={value === chosen}
+          aria-pressed={value === chosen}
+          onClick={() => scrollToIndex(index)}
+        >
+          {format(value)}
           {suffix}
-        </span>
+        </button>
       ))}
     </div>
   );
@@ -114,7 +192,12 @@ const rowStyle = css`
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   height: ${ROW_REM}rem;
+  padding: 0 0.5rem;
+  border: none;
+  background: none;
+  font: inherit;
   scroll-snap-align: center;
   font-size: 0.875rem;
   color: var(--color-muted);

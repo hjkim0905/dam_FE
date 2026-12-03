@@ -30,6 +30,7 @@ test("parseBridgeMessage는 깨진 입력에 null을 준다", () => {
 
 test("decodeCommand는 아는 명령만 타입을 붙여 넘긴다", () => {
   assert.deepEqual(decodeCommand('{"type":"PING"}'), { type: "PING" });
+  assert.deepEqual(decodeCommand('{"type":"ASK_PUSH"}'), { type: "ASK_PUSH" });
   assert.deepEqual(
     decodeCommand('{"type":"HAPTIC","payload":{"style":"selection"}}'),
     { type: "HAPTIC", style: "selection" }

@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { rubberBand, settleDuration, shouldDismiss } from './sheet';
+import { rubberBand, settleDuration, sheetGesture, shouldDismiss } from './sheet';
 
 test('shouldDismiss 는 충분히 끌어내렸으면 닫는다', () => {
   assert.equal(shouldDismiss(300, 0, 600), true);
@@ -38,4 +38,25 @@ test('rubberBand 는 아래로는 그대로, 위로는 저항을 준다', () => 
   assert.equal(rubberBand(120), 120);
   assert.ok(rubberBand(-100) > -100, '위로 끈 만큼 다 올라가면 안 된다');
   assert.ok(rubberBand(-100) < 0);
+});
+
+test('조금 움직인 것으로는 끄는지 굴리는지 정하지 않는다', () => {
+  assert.equal(sheetGesture(3, 0, false), 'wait');
+  assert.equal(sheetGesture(-3, 0, false), 'wait');
+});
+
+test('내용이 맨 위면 여백 어디를 잡고 내려도 시트가 끌린다', () => {
+  assert.equal(sheetGesture(20, 0, false), 'drag');
+});
+
+test('내용이 내려가 있으면 먼저 스크롤된다', () => {
+  assert.equal(sheetGesture(20, 120, false), 'scroll');
+});
+
+test('손잡이는 스크롤과 상관없이 시트를 끈다', () => {
+  assert.equal(sheetGesture(20, 120, true), 'drag');
+});
+
+test('위로 올리는 것은 스크롤이다', () => {
+  assert.equal(sheetGesture(-20, 0, false), 'scroll');
 });

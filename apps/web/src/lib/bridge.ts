@@ -70,6 +70,11 @@ export function askForReview(): void {
   sendToNative({ type: 'ASK_REVIEW' });
 }
 
+/** 권한 창도 iOS 가 띄운다. 처음 담은 직후처럼 이유가 보이는 순간에만 부른다. */
+export function askForPush(): void {
+  sendToNative({ type: 'ASK_PUSH' });
+}
+
 export function openOutside(url: string): void {
   sendToNative({ type: 'OPEN_URL', payload: { url } });
 }

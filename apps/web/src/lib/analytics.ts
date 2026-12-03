@@ -30,6 +30,8 @@ export const EVENT = {
   roomLeft: 'room_left',
 
   nameChanged: 'name_changed',
+  notificationTimeSet: 'notification_time_set',
+  notificationToggled: 'notification_toggled',
   documentOpened: 'document_opened',
   signedOut: 'signed_out',
   accountDeleted: 'account_deleted',

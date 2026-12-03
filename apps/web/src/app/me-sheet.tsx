@@ -6,6 +6,9 @@ import { currentLocale, strings } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { EVENT } from '@/lib/analytics';
 import { renameMe } from '@/lib/api/me';
+import { changePushSettings, fetchPushSettings } from '@/lib/api/push';
+import type { PushChange, PushSettings } from '@/lib/api/push';
+import { askForPush, subscribeToNative } from '@/lib/bridge';
 import { track } from '@/lib/track';
 import { monthDayLabel } from '@/lib/entries';
 import { cleanName } from '@/lib/profile';
@@ -21,6 +24,26 @@ export default function MeSheet({
 }) {
   const { profile, refresh } = useSession();
   const [name, setName] = useState('');
+  const [push, setPush] = useState<PushSettings | null>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const load = () => void fetchPushSettings().then(setPush).catch(() => setPush(null));
+    load();
+    // 권한 창은 네이티브가 띄운다. 허용이 끝났다는 소식을 받아야 이 칸을 다시 그린다.
+    return subscribeToNative((message) => {
+      if (message.type === 'PUSH_CHANGED') load();
+    });
+  }, [open]);
+
+  const changePush = (change: PushChange) => {
+    if (!push) return;
+    setPush({ ...push, ...change });
+    if (change.dailyTime) track(EVENT.notificationTimeSet, { time: change.dailyTime });
+    if (change.dailyEnabled !== undefined) track(EVENT.notificationToggled, { kind: 'daily', enabled: change.dailyEnabled });
+    if (change.partnerEnabled !== undefined) track(EVENT.notificationToggled, { kind: 'partner', enabled: change.partnerEnabled });
+    void changePushSettings(change).then(setPush).catch(() => setPush(push));
+  };
 
   // 방 시트와 같은 이유로 열 때마다 다시 묻는다. 탭마다 웹뷰가 따로 살아서
   // 다른 탭에서 담거나 방을 맺어도 이 탭의 숫자는 그대로다.
@@ -74,6 +97,57 @@ export default function MeSheet({
         </div>
       </dl>
 
+      {push && (
+        <section css={pushStyle} aria-label={s.notifications}>
+          <h3 css={labelStyle}>{s.notifications}</h3>
+          {push.registered ? (
+            <dl css={statsStyle}>
+              <div>
+                <dt>{s.dailyReminder}</dt>
+                <dd css={rowControls}>
+                  {push.dailyEnabled && (
+                    <input
+                      type="time"
+                      aria-label={s.dailyReminder}
+                      value={push.dailyTime}
+                      onChange={(e) => e.target.value && changePush({ dailyTime: e.target.value })}
+                      css={timeStyle}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    aria-pressed={push.dailyEnabled}
+                    onClick={() => changePush({ dailyEnabled: !push.dailyEnabled })}
+                    css={toggleStyle}
+                  >
+                    {push.dailyEnabled ? s.on : s.off}
+                  </button>
+                </dd>
+              </div>
+              <div>
+                <dt>{s.partnerReminder}</dt>
+                <dd>
+                  <button
+                    type="button"
+                    aria-pressed={push.partnerEnabled}
+                    onClick={() => changePush({ partnerEnabled: !push.partnerEnabled })}
+                    css={toggleStyle}
+                  >
+                    {push.partnerEnabled ? s.on : s.off}
+                  </button>
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <div css={offStyle}>
+              <p>{s.notificationsOff}</p>
+              <button type="button" onClick={askForPush} css={toggleStyle}>
+                {s.allowNotifications}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
     </Sheet>
   );
 }
@@ -135,5 +209,60 @@ const statsStyle = css`
   dd {
     margin: 0;
     font-size: 0.875rem;
+  }
+`;
+
+const pushStyle = css`
+  margin-top: 2rem;
+
+  h3 {
+    margin: 0;
+    font-weight: 400;
+  }
+`;
+
+const rowControls = css`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+`;
+
+const timeStyle = css`
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+`;
+
+const toggleStyle = css`
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+
+  &[aria-pressed='false'] {
+    color: var(--color-muted);
+  }
+`;
+
+const offStyle = css`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 0.0625rem solid var(--color-faint);
+
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+  }
+
+  button {
+    flex-shrink: 0;
   }
 `;

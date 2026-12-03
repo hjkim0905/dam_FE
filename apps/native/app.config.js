@@ -82,7 +82,7 @@ export default {
     extra: {
       // 푸시 토큰은 EAS 프로젝트에 묶여 나온다. `eas init` 으로 받은 id 를 여기 박는다.
       // 앱 번들에 실려도 되는 공개 값이고, 환경변수로만 두면 Xcode 빌드에서 빈 값이 된다.
-      eas: { projectId: process.env.EAS_PROJECT_ID ?? "" },
+      eas: { projectId: process.env.EAS_PROJECT_ID ?? "c55b20a2-2467-48e7-8eb1-ae5166306415" },
       webUrl: WEB_URL,
       // 강제 업데이트 화면이 스토어를 여는 데 쓴다. 공개된 값이라 숨길 이유가 없다.
       appStoreId: process.env.APP_STORE_ID ?? "6809452180",

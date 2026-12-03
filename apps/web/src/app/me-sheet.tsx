@@ -8,7 +8,7 @@ import { EVENT } from '@/lib/analytics';
 import { renameMe } from '@/lib/api/me';
 import { changePushSettings, fetchPushSettings } from '@/lib/api/push';
 import type { PushChange, PushSettings } from '@/lib/api/push';
-import { askForPush, subscribeToNative } from '@/lib/bridge';
+import { askForPush, canAskForPush, subscribeToNative } from '@/lib/bridge';
 import { track } from '@/lib/track';
 import { monthDayLabel } from '@/lib/entries';
 import { cleanName } from '@/lib/profile';
@@ -27,7 +27,7 @@ export default function MeSheet({
   const [push, setPush] = useState<PushSettings | null>(null);
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || !canAskForPush()) return undefined;
     const load = () => void fetchPushSettings().then(setPush).catch(() => setPush(null));
     load();
     // 권한 창은 네이티브가 띄운다. 허용이 끝났다는 소식을 받아야 이 칸을 다시 그린다.
@@ -124,6 +124,7 @@ export default function MeSheet({
                   </button>
                 </dd>
               </div>
+              {profile.room?.partner && (
               <div>
                 <dt>{s.partnerReminder}</dt>
                 <dd>
@@ -137,6 +138,7 @@ export default function MeSheet({
                   </button>
                 </dd>
               </div>
+              )}
             </dl>
           ) : (
             <div css={offStyle}>

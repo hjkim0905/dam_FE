@@ -157,7 +157,9 @@ function apiScript(): string {
   const version = Constants.expoConfig?.version ?? "";
   return (
     `window.__DAM_API__ = ${JSON.stringify(API_URL)};` +
-    `window.__DAM_VERSION__ = ${JSON.stringify(version)}; true;`
+    `window.__DAM_VERSION__ = ${JSON.stringify(version)};` +
+    // 이 앱이 ASK_PUSH 를 알아듣는다는 표시. 옛 앱에서는 웹이 알림 칸을 숨긴다.
+    `window.__DAM_PUSH__ = true; true;`
   );
 }
 

@@ -6,6 +6,7 @@ export type BridgeMessage = {
 declare global {
   interface Window {
     ReactNativeWebView?: { postMessage: (message: string) => void };
+    __DAM_PUSH__?: boolean;
   }
 }
 
@@ -68,6 +69,11 @@ export function openStore(): void {
 /** 별점 창은 iOS 가 띄운다. 언제 띄울지는 웹이 알고, 띄우는 것은 네이티브만 한다. */
 export function askForReview(): void {
   sendToNative({ type: 'ASK_REVIEW' });
+}
+
+/** 옛 앱은 ASK_PUSH 를 몰라서 알림 칸의 버튼이 눌러도 아무 일을 안 한다. */
+export function canAskForPush(): boolean {
+  return typeof window !== 'undefined' && window.__DAM_PUSH__ === true;
 }
 
 /** 권한 창도 iOS 가 띄운다. 처음 담은 직후처럼 이유가 보이는 순간에만 부른다. */
